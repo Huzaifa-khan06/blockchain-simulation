@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blockchain simulation </title>
+    <meta name="description" content="Interactive blockchain simulation showing how blocks are cryptographically linked">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #2a3a7c);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .container { max-width: 1200px; width: 100%; }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #00b4db, #0083b0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: #a0c8f0;
+            margin-bottom: 20px;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        button {
+            padding: 12px 25px;
+            background: linear-gradient(to right, #00b4db, #0083b0);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .blockchain-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 40px;
+            margin-bottom: 40px;
+            position: relative;
+        }
+        
+        .block {
+            width: 300px;
+            background: linear-gradient(135deg, #2c3e50, #4a5f7a);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            position: relative;
+            transition: all 0.5s ease;
+            border: 2px solid #3498db;
+        }
+        
+        .block-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .block-number {
+            font-weight: bold;
+            color: #3498db;
+            font-size: 1.2rem;
+        }
+        
+        .block-hash {
+            font-family: monospace;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            word-break: break-all;
+            margin: 10px 0;
+            color: #2ecc71;
+        }
+        
+        .block-data {
+            margin: 15px 0;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 5px;
+            min-height: 60px;
+        }
+        
+        .block-footer {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: #a0c8f0;
+        }
+        
+        .prev-hash {
+            font-family: monospace;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            word-break: break-all;
+            margin: 10px 0;
+            color: #e74c3c;
+        }
+        
+        .connection {
+            position: absolute;
+            height: 40px;
+            width: 4px;
+            background: linear-gradient(to bottom, #3498db, #2c3e50);
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: -1;
+        }
+        
+        .new-block {
+            animation: pulse 1.5s ease-in-out;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7); }
+            50% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(46, 204, 113, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(46, 204, 113, 0); }
+        }
+        
+        .explanation {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 25px;
+            border-radius: 10px;
+            margin-top: 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            max-width: 800px;
+        }
+        
+        .explanation h2 {
+            color: #3498db;
+            margin-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            padding-bottom: 10px;
+        }
+        
+        .explanation p {
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+        
+        .highlight {
+            color: #2ecc71;
+            font-weight: bold;
+        }
+        
+        @media (max-width: 768px) {
+            .block { width: 90%; }
+            h1 { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Blockchain Simulation</h1>
+            <p class="subtitle">Developed by</p>
+            <p class="subtitle">HUZAIFA KHAN - BSIT-2023-037 - Sec ( A )</p>
+        </header>
+        
+        <div class="controls">
+            <button id="addBlock">Add New Block</button>
+        </div>
+        
+        <div class="blockchain-container" id="blockchainContainer">
+            <!-- Blocks will be generated here -->
+        </div>
+        
+        <div class="explanation">
+            <h2>How Blocks Are Linked in Blockchain</h2>
+            <p>Each block in a blockchain contains:</p>
+            <ul>
+                <li><span class="highlight">Data</span> - The information stored in the block</li>
+                <li><span class="highlight">Hash</span> - A unique fingerprint of the block's contents</li>
+                <li><span class="highlight">Previous Hash</span> - The hash of the previous block</li>
+            </ul>
+            
+            <p>The <span class="highlight">Previous Hash</span> in each block connects it to the previous block, creating a chain. If someone tries to tamper with a block, its hash changes, breaking the chain and making the tampering evident.</p>
+            
+            <p>This cryptographic linking makes blockchain <span class="highlight">secure and tamper-evident</span>.</p>
+        </div>
+    </div>
+
+    <script>
+        // Blockchain simulation
+        class Block {
+            constructor(index, previousHash, data, timestamp = new Date()) {
+                this.index = index;
+                this.previousHash = previousHash;
+                this.data = data;
+                this.timestamp = timestamp;
+                this.hash = this.calculateHash();
+                this.nonce = 0;
+            }
+            
+            calculateHash() {
+                // Simple hash simulation
+                const dataString = this.index + this.previousHash + JSON.stringify(this.data) + this.timestamp + this.nonce;
+                let hash = 0;
+                for (let i = 0; i < dataString.length; i++) {
+                    const char = dataString.charCodeAt(i);
+                    hash = ((hash << 5) - hash) + char;
+                    hash = hash & hash;
+                }
+                return Math.abs(hash).toString(16).padStart(8, '0');
+            }
+        }
+
+        class Blockchain {
+            constructor() {
+                this.chain = [this.createGenesisBlock()];
+            }
+            
+            createGenesisBlock() {
+                return new Block(0, "0", "Genesis Block - The first block in the chain");
+            }
+            
+            getLatestBlock() {
+                return this.chain[this.chain.length - 1];
+            }
+            
+            addBlock(data) {
+                const newBlock = new Block(
+                    this.chain.length,
+                    this.getLatestBlock().hash,
+                    data
+                );
+                this.chain.push(newBlock);
+                return newBlock;
+            }
+        }
+
+        // Initialize blockchain
+        let blockchain = new Blockchain();
+
+        // DOM elements
+        const blockchainContainer = document.getElementById('blockchainContainer');
+        const addBlockBtn = document.getElementById('addBlock');
+
+        // Event listeners
+        addBlockBtn.addEventListener('click', () => {
+            const transactionCount = blockchain.chain.length;
+            const newBlock = blockchain.addBlock(`Transaction Data #${transactionCount}`);
+            renderBlockchain();
+            
+            // Highlight the new block
+            const newBlockElement = document.querySelector(`.block[data-index="${newBlock.index}"]`);
+            if (newBlockElement) {
+                newBlockElement.classList.add('new-block');
+                setTimeout(() => {
+                    newBlockElement.classList.remove('new-block');
+                }, 2000);
+            }
+        });
+
+        // Render the blockchain
+        function renderBlockchain() {
+            blockchainContainer.innerHTML = '';
+            
+            blockchain.chain.forEach((block, index) => {
+                const blockElement = document.createElement('div');
+                blockElement.className = 'block';
+                blockElement.setAttribute('data-index', index);
+                
+                blockElement.innerHTML = `
+                    <div class="block-header">
+                        <div class="block-number">Block #${block.index}</div>
+                        <div class="timestamp">${block.timestamp.toLocaleTimeString()}</div>
+                    </div>
+                    <div class="prev-hash">Previous Hash: ${block.previousHash}</div>
+                    <div class="block-data">${block.data}</div>
+                    <div class="block-hash">Hash: ${block.hash}</div>
+                    <div class="block-footer">
+                        <div class="nonce">Nonce: ${block.nonce}</div>
+                        <div class="status">${index === 0 ? 'Genesis' : 'Valid'}</div>
+                    </div>
+                `;
+                
+                blockchainContainer.appendChild(blockElement);
+                
+                // Add connection line between blocks (except for the last one)
+                if (index < blockchain.chain.length - 1) {
+                    const connection = document.createElement('div');
+                    connection.className = 'connection';
+                    blockchainContainer.appendChild(connection);
+                }
+            });
+        }
+
+        // Initialize the visualization
+        renderBlockchain();
+    </script>
+</body>
+</html>
